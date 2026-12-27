@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Net.Http.Headers;
 using System.Numerics;
 using System.Text.Json;
 using Raylib_cs;
@@ -359,7 +360,123 @@ public sealed class SettingsScreen
                     Raylib.Drawrectangle(60, y - 4, w -120, 38, theme.PanelColor);
                     Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 4, w - 120, 38), 2f, theme.AccentColor);
                 }
+
+                string sec = string.IsNullOrWhiteSpace(network.Security) || network.Security == "--" ? "open" : network.Security;
+                drawText($"{network.Ssid} {network.Signal}% [{sec}]", 80, y + 5, 20,
+                selected ? theme.AccentColor : theme.TextColor);
             }
         }
+
+        if (_enteringPassword)
+        {
+          int boxY = h - 140;
+          Raylib.DrawRectangle(60, boxY, w -120, 74, theme.PanelColor);
+          Raylib.DrawRectangleLinesEx(new Rectangle(60, boxY, w - 120, 74), 2.5f, theme.SecondaryAccent);
+          drawText("wi fi password:", 80, boxY + 10, 17, theme.MutedTextColor);
+          string masked = MediaTypeWithQualityHeaderValue('*', _password.Length);
+          drawText(string.IsNullOrEmpty(masked) ? "_" : masked, 80, boxY + 36, 24, theme.TextColor);
+        }
+    }
+
+    private void DrawThemes(ThemeManager theme, string activeTheme, int w, int h, Action<string, int, int, int, Color> drawText)
+    {
+        drawText($"loaded themes (active: {activeTheme})", 64, 134, 22, theme.AccentColor);
+        for (int i = 0; i < _themes.Count; i++)
+        {
+            string name = _themes[i];
+            bool selected = !_focusTabs && i == _themeCursor;
+            int y = 178 + i * 50;
+            if (y > h - 90) break;
+
+            if (selected)
+            {
+                Raylib.DrawRectangle(60, y - 4, 2 - 120, 42, theme.PanelColor);
+                Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 4, w - 120, 42), 2f, theme.SecondaryAccent);
+            }
+
+            string mark = name == activeTheme ? " [active]" : "";
+            drawText($"{name}{mark}", 80, y + 6, 22, selected ? theme.SecondaryAccent : theme.TextColor);
+        }
+    }
+
+    private void DrawGeneral(ThemeManager theme, int w, Action<string, int, int, int, Color> drawText)
+    {
+        drawText("general prefs", 64, 134, 22, theme.AccentColor);
+
+        int volPct = (int)(theme.Config.MusicVolume * 100f);
+
+        string[] rows =
+        [
+            $"Громкость фоновой музыки: < {volPct}% >",
+            $"Разрешение окна: < {_resolutions[_resolutionIndex]} >",
+            $"Полноэкранный режим: {(Raylib.IsWindowFullscreen() ? "ВКЛ" : "ВЫКЛ")}  (Влево/Вправо)"
+        ];
+
+        for (int i = 0; i < rows.Length; i++)
+        {
+            bool selected = !_focusTabs && i == _generalCursor;
+            int y = 184 + i * 60;
+
+            if (selected)
+            {
+                Raylib.DrawRectangle(60, y - 6, w - 120, 46, theme.PanelColor);
+                Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 6, w - 120, 46), 2f, theme.SecondaryAccent); 
+            }
+
+            drawText(rows[i], 80, y + 6, 21, selected ? theme.SecondaryAccent : theme.TextColor);
+        }
+    }
+
+    private void RefreshThemes(string activeTheme)
+    {
+        var list = new List<string>();
+        string themesDir = Path.Combine(_baseDir, "themes");
+        if (Directory.Exists(themesDir))
+        {
+            foreach (string dir in Directory.GetDirectories(themesDir))
+            list.Add(Path.GetFileName(dir));
+        }
+
+        if (!list.Contains("cyberpunk_ps4")) list.Add("cyberpunk_ps4");
+        if (!list.Contains("classic_dark")) list.Add("classic_dark");
+        if (!string.IsNullOrWhiteSpace(activeTheme) && !list.Contains(activeTheme))
+            list.Insert(0, activeTheme);
+
+            _themes = list;
+            _themeCursor = Math.Clamp(_themes.IndexOf(aciveTheme), 0, Math.Max(0, _themesCount - 1));
+    }
+
+    private static List<WifiNetworkInfo> ScanWifiNetworks()
+    {
+        var list = new List<WifiNetworkInfo>();
+        string? output = RunCommand("nmcli", "-t -f SSID,SIGNAL,SECURUTY dev wifi list");
+        if (string.IsNullOrWhiteSpace(output)) return list;
+
+        foreach (string rawLine in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = rawLine.Trim().Split(':');
+            if (parts.Length < 2) continue;
+
+            string ssid = parts[0].Replace("\\:", ":");
+            if (string.IsNullOrWhiteSpace(ssid)) continue;
+
+            _ = int.TryParse(parts[1], out int signal);
+            string security = parts.Length >= 3 ? string.Join(":", parts[2..]) : "";
+
+            if (list.All(x => x.Ssid != ssid))
+                list.Add(new WifiNetworkInfo(ssid, signal, security));
+        }
+
+        return list.OrderByDescending(x => x.Signal).ToList();
+    }
+
+    private static string ConnectWifi(string ssid, string? password)
+    {
+        string escaped = ssid.Replace("\"", "\\\"");
+        string args = string.IsNullOrEmpty(password)
+        ? $"dev wifi connect  \"{escaped}\""
+        : $"dev wifi connect \"{escaped}\" password \"{password.Replace("\"", "\\\"")}\"";
+
+        string? outText = RunCommand("nmcli", args);
     }
 }
