@@ -1,0 +1,17 @@
+{
+  "name": "Cyberpunk PS4",
+  "topBgColor": "#FCEE09",
+  "bgColor": "#121722",
+  "panelColor": "#181E2C",
+  "gridLineColor": "#000000",
+  "accentColor": "#FCEE09",
+  "secondaryAccent": "#00F0FF",
+  "textColor": "#F5F7FF",
+  "mutedTextColor": "#9AA4BD",
+  "backgroundPath": "",
+  "musicPath": "bgm.ogg",
+  "musicVolume": 0.3,
+  "sfxMove": "sfx/move.wav",
+  "sfxSelect": "sfx/select.wav",
+  "sfxBack": "sfx/back.wav"
+}
