@@ -445,7 +445,14 @@ public sealed class SettingsScreen
             _themes = list;
             _themeCursor = Math.Clamp(_themes.IndexOf(aciveTheme), 0, Math.Max(0, _themesCount - 1));
     }
-
+    private void RefreshWifi()
+    {
+        _networks = ScanWifiNetworks();
+        _wifiCursor = 0;
+        LastStatus =_networks.Count > 0
+            ? $"networks: {_networks.Count}"
+            : "networks not found";
+    }
     private static List<WifiNetworkInfo> ScanWifiNetworks()
     {
         var list = new List<WifiNetworkInfo>();
@@ -478,5 +485,43 @@ public sealed class SettingsScreen
         : $"dev wifi connect \"{escaped}\" password \"{password.Replace("\"", "\\\"")}\"";
 
         string? outText = RunCommand("nmcli", args);
+        return string.IsNullOrWhiteSpace(outText)
+            ? $"connection command sent: {ssid}"
+            : outText.Split('\n')[0].Trim();
+    }
+
+    private void SaveGamesConfig(GamesConfig config)
+    {
+        string dir = Path.Combine(_baseDir, "config");
+        Directory.CreateDirectory(dir);
+        string path = Path.Combine(dir, "games.json");
+        string json = JsonSerializer.Serialize(config, new JsonSerializerOptions {WriteIndented = true});
+        File.WriteAllText(path, json);
+    }
+
+    private static string? RunCommand(string fileName, string arguments)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using Process? process = Process.Start(psi);
+            if (process is null) return null;
+            string stdout = process.StandartOutput.ReadToEnd();
+            process.WaitForExit(4000);
+            return stdout;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
