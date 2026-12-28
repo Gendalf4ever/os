@@ -241,4 +241,13 @@ public sealed class ThemeManager : IDisposable
     {
         UnloadCurrent();
     }
+    
+    public void SetMusicVolume(float volume)
+    {
+        Config.MusicVolume = Math.Clamp(volume, 0f, 1f);
+        if (BackgroundMusic is {} music)
+        {
+            Raylib.SetMusicVolume(music, Config.MusicVolume);
+        }
+    }
 }

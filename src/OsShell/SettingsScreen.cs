@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Drawing;
-using System.Net.Http.Headers;
 using System.Numerics;
 using System.Text.Json;
 using Raylib_cs;
@@ -21,20 +19,22 @@ public sealed class SettingsScreen
     private SettingsTab _tab = SettingsTab.Wifi;
     private bool _focusTabs = true;
 
-    //wifi
+    // Wi-Fi
     private List<WifiNetworkInfo> _networks = [];
     private int _wifiCursor;
     private bool _enteringPassword;
     private string _password = "";
-    //themes
+
+    // Темы
     private List<string> _themes = [];
     private int _themeCursor;
-    //general
+
+    // Общие
     private int _generalCursor;
     private static readonly string[] _resolutions = ["1280x720", "1600x900", "1920x1080"];
     private int _resolutionIndex;
 
-    public string LastStatus {get; private set; } = "Tab/стрелки - вкладки, escape/backspace - назад";
+    public string LastStatus { get; private set; } = "Tab/стрелки - вкладки, escape/backspace - назад";
 
     public SettingsScreen(string baseDir)
     {
@@ -49,47 +49,46 @@ public sealed class SettingsScreen
         _password = "";
 
         RefreshThemes(config.ActiveTheme);
-        if(_tab == SettingsTab.Wifi)
+        if (_tab == SettingsTab.Wifi)
         {
-            ReefreshWifi();
+            RefreshWifi();
         }
-        LastStatus = "Настройки"; 
+        LastStatus = "Настройки";
     }
 
     public bool Update(
         ThemeManager theme,
-        GameConfig config,
-        Action<string> onGameConfigSaved,
+        GamesConfig config,
+        Action<string> onGamesConfigSaved,
         out bool requestClose)
     {
         requestClose = false;
 
-        bool up = Raylib.IsKeyPressed(KeyboardKey.Up) || 
+        bool up = Raylib.IsKeyPressed(KeyboardKey.Up) ||
                   Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftFaceUp);
-        
+
         bool down = Raylib.IsKeyPressed(KeyboardKey.Down) ||
                     Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftFaceDown);
-        
+
         bool left = Raylib.IsKeyPressed(KeyboardKey.Left) ||
                     Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftFaceLeft);
-        
-        bool right = Raylib.IsKeyPressed(KeyboardKey.Right) || 
+
+        bool right = Raylib.IsKeyPressed(KeyboardKey.Right) ||
                      Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftFaceRight);
-        
+
         bool confirm = Raylib.IsKeyPressed(KeyboardKey.Enter) ||
                        Raylib.IsGamepadButtonPressed(0, GamepadButton.RightFaceDown);
-        
+
         bool back = Raylib.IsKeyPressed(KeyboardKey.Backspace) ||
                     Raylib.IsGamepadButtonPressed(0, GamepadButton.RightFaceRight);
-    
-        //insert wifi password
+
         if (_tab == SettingsTab.Wifi && _enteringPassword)
         {
             int ch = Raylib.GetCharPressed();
             while (ch > 0)
             {
                 if (ch >= 32 && ch <= 126 && _password.Length < 64)
-                _password += (char)ch;
+                    _password += (char)ch;
                 ch = Raylib.GetCharPressed();
             }
             if (Raylib.IsKeyPressed(KeyboardKey.Backspace) && _password.Length > 0)
@@ -101,7 +100,7 @@ public sealed class SettingsScreen
             {
                 _enteringPassword = false;
                 _password = "";
-                theme.Playback();
+                theme.PlayBack();
                 LastStatus = "Ввод пароля отменен";
             }
             else if (confirm && _networks.Count > 0)
@@ -122,15 +121,16 @@ public sealed class SettingsScreen
             return true;
         }
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Tab) || 
-            Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftTrigger1)||
+        if (Raylib.IsKeyPressed(KeyboardKey.Tab) ||
+            Raylib.IsGamepadButtonPressed(0, GamepadButton.LeftTrigger1) ||
             Raylib.IsGamepadButtonPressed(0, GamepadButton.RightTrigger1))
         {
-            _tab = (SettingsTab)(((int)_tab + 1)%3);
+            _tab = (SettingsTab)(((int)_tab + 1) % 3);
             theme.PlayMove();
             OnTabChanged(config.ActiveTheme);
             return true;
         }
+
         if (_focusTabs)
         {
             if (left)
@@ -157,9 +157,9 @@ public sealed class SettingsScreen
         {
             case SettingsTab.Wifi:
                 UpdateWifiTab(theme, up, down, confirm);
-                breal;
+                break;
             case SettingsTab.Themes:
-                UpdateThemesTab(theme, config, onGamesConfigSaved, up, down, left, right, confirm);
+                UpdateThemesTab(theme, config, onGamesConfigSaved, up, down, confirm);
                 break;
             case SettingsTab.General:
                 UpdateGeneralTab(theme, config, onGamesConfigSaved, up, down, left, right, confirm);
@@ -170,7 +170,7 @@ public sealed class SettingsScreen
 
     private void OnTabChanged(string activeTheme)
     {
-        if(_tab == SettingsTab.Wifi && _networks.Count == 0)
+        if (_tab == SettingsTab.Wifi && _networks.Count == 0)
             RefreshWifi();
         if (_tab == SettingsTab.Themes)
             RefreshThemes(activeTheme);
@@ -187,7 +187,7 @@ public sealed class SettingsScreen
 
         if (up)
         {
-            if(_wifiCursor == 0) {_focusTabs = true; theme.PlayMove(); return;}
+            if (_wifiCursor == 0) { _focusTabs = true; theme.PlayMove(); return; }
             _wifiCursor--;
             theme.PlayMove();
         }
@@ -199,7 +199,7 @@ public sealed class SettingsScreen
         else if (confirm && _networks.Count > 0)
         {
             WifiNetworkInfo network = _networks[_wifiCursor];
-            bool openNet = string.IsNullOrWhiteSpace(network.Security) || network.Securuty == "--";
+            bool openNet = string.IsNullOrWhiteSpace(network.Security) || network.Security == "--";
             if (openNet)
             {
                 LastStatus = ConnectWifi(network.Ssid, null);
@@ -210,10 +210,11 @@ public sealed class SettingsScreen
                 _enteringPassword = true;
                 _password = "";
                 theme.PlaySelect();
-                LastStatus = $"Пароль для '{network.Ssid}'"; 
+                LastStatus = $"Пароль для '{network.Ssid}'";
             }
         }
     }
+
     private void UpdateThemesTab(
         ThemeManager theme,
         GamesConfig config,
@@ -224,7 +225,7 @@ public sealed class SettingsScreen
     {
         if (up)
         {
-            if (_themeCursor == 0) {_focusTabs = true; theme.PlayMove(); return;}
+            if (_themeCursor == 0) { _focusTabs = true; theme.PlayMove(); return; }
             _themeCursor--;
             theme.PlayMove();
         }
@@ -272,7 +273,9 @@ public sealed class SettingsScreen
             if (_generalCursor == 0)
             {
                 float vol = Math.Clamp(theme.Config.MusicVolume + delta * 0.05f, 0f, 1f);
-                theme.SetMusicVolume();
+                theme.SetMusicVolume(vol);
+                LastStatus = $"Громкость музыки: {(int)(vol * 100)}%";
+                theme.PlayMove();
             }
             else if (_generalCursor == 1)
             {
@@ -292,11 +295,11 @@ public sealed class SettingsScreen
             {
                 string[] parts = _resolutions[_resolutionIndex].Split('x');
                 if (parts.Length == 2 &&
-                int.TryParse(parts[0], out int rw) &&
-                int.TryParse(parts[1], out int rw) &&
-                !Raylib.IsWindowFull())
+                    int.TryParse(parts[0], out int rw) &&
+                    int.TryParse(parts[1], out int rh) &&
+                    !Raylib.IsWindowFullscreen())
                 {
-                    Raylib.SetWindow(rw, rh);
+                    Raylib.SetWindowSize(rw, rh);
                     LastStatus = $"Разрешение окна: {_resolutions[_resolutionIndex]}";
                 }
                 theme.PlaySelect();
@@ -306,10 +309,11 @@ public sealed class SettingsScreen
                 SaveGamesConfig(config);
                 onGamesConfigSaved(config.ActiveTheme);
                 theme.PlaySelect();
-                LastStatus = "Настройки сохранены ";
+                LastStatus = "Настройки сохранены";
             }
         }
     }
+
     public void Draw(ThemeManager theme, GamesConfig config, int w, int h, Action<string, int, int, int, Color> drawText)
     {
         Raylib.DrawRectangle(0, 48, w, h - 84, new Color(11, 15, 24, 245));
@@ -357,24 +361,24 @@ public sealed class SettingsScreen
 
                 if (selected)
                 {
-                    Raylib.Drawrectangle(60, y - 4, w -120, 38, theme.PanelColor);
+                    Raylib.DrawRectangle(60, y - 4, w - 120, 38, theme.PanelColor);
                     Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 4, w - 120, 38), 2f, theme.AccentColor);
                 }
 
                 string sec = string.IsNullOrWhiteSpace(network.Security) || network.Security == "--" ? "open" : network.Security;
                 drawText($"{network.Ssid} {network.Signal}% [{sec}]", 80, y + 5, 20,
-                selected ? theme.AccentColor : theme.TextColor);
+                    selected ? theme.AccentColor : theme.TextColor);
             }
         }
 
         if (_enteringPassword)
         {
-          int boxY = h - 140;
-          Raylib.DrawRectangle(60, boxY, w -120, 74, theme.PanelColor);
-          Raylib.DrawRectangleLinesEx(new Rectangle(60, boxY, w - 120, 74), 2.5f, theme.SecondaryAccent);
-          drawText("wi fi password:", 80, boxY + 10, 17, theme.MutedTextColor);
-          string masked = MediaTypeWithQualityHeaderValue('*', _password.Length);
-          drawText(string.IsNullOrEmpty(masked) ? "_" : masked, 80, boxY + 36, 24, theme.TextColor);
+            int boxY = h - 140;
+            Raylib.DrawRectangle(60, boxY, w - 120, 74, theme.PanelColor);
+            Raylib.DrawRectangleLinesEx(new Rectangle(60, boxY, w - 120, 74), 2.5f, theme.SecondaryAccent);
+            drawText("wi fi password:", 80, boxY + 10, 17, theme.MutedTextColor);
+            string masked = new string('*', _password.Length);
+            drawText(string.IsNullOrEmpty(masked) ? "_" : masked, 80, boxY + 36, 24, theme.TextColor);
         }
     }
 
@@ -390,7 +394,7 @@ public sealed class SettingsScreen
 
             if (selected)
             {
-                Raylib.DrawRectangle(60, y - 4, 2 - 120, 42, theme.PanelColor);
+                Raylib.DrawRectangle(60, y - 4, w - 120, 42, theme.PanelColor);
                 Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 4, w - 120, 42), 2f, theme.SecondaryAccent);
             }
 
@@ -420,7 +424,7 @@ public sealed class SettingsScreen
             if (selected)
             {
                 Raylib.DrawRectangle(60, y - 6, w - 120, 46, theme.PanelColor);
-                Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 6, w - 120, 46), 2f, theme.SecondaryAccent); 
+                Raylib.DrawRectangleLinesEx(new Rectangle(60, y - 6, w - 120, 46), 2f, theme.SecondaryAccent);
             }
 
             drawText(rows[i], 80, y + 6, 21, selected ? theme.SecondaryAccent : theme.TextColor);
@@ -434,7 +438,7 @@ public sealed class SettingsScreen
         if (Directory.Exists(themesDir))
         {
             foreach (string dir in Directory.GetDirectories(themesDir))
-            list.Add(Path.GetFileName(dir));
+                list.Add(Path.GetFileName(dir));
         }
 
         if (!list.Contains("cyberpunk_ps4")) list.Add("cyberpunk_ps4");
@@ -442,21 +446,23 @@ public sealed class SettingsScreen
         if (!string.IsNullOrWhiteSpace(activeTheme) && !list.Contains(activeTheme))
             list.Insert(0, activeTheme);
 
-            _themes = list;
-            _themeCursor = Math.Clamp(_themes.IndexOf(aciveTheme), 0, Math.Max(0, _themesCount - 1));
+        _themes = list;
+        _themeCursor = Math.Clamp(_themes.IndexOf(activeTheme), 0, Math.Max(0, _themes.Count - 1));
     }
+
     private void RefreshWifi()
     {
         _networks = ScanWifiNetworks();
         _wifiCursor = 0;
-        LastStatus =_networks.Count > 0
+        LastStatus = _networks.Count > 0
             ? $"networks: {_networks.Count}"
             : "networks not found";
     }
+
     private static List<WifiNetworkInfo> ScanWifiNetworks()
     {
         var list = new List<WifiNetworkInfo>();
-        string? output = RunCommand("nmcli", "-t -f SSID,SIGNAL,SECURUTY dev wifi list");
+        string? output = RunCommand("nmcli", "-t -f SSID,SIGNAL,SECURITY dev wifi list");
         if (string.IsNullOrWhiteSpace(output)) return list;
 
         foreach (string rawLine in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -481,8 +487,8 @@ public sealed class SettingsScreen
     {
         string escaped = ssid.Replace("\"", "\\\"");
         string args = string.IsNullOrEmpty(password)
-        ? $"dev wifi connect  \"{escaped}\""
-        : $"dev wifi connect \"{escaped}\" password \"{password.Replace("\"", "\\\"")}\"";
+            ? $"dev wifi connect \"{escaped}\""
+            : $"dev wifi connect \"{escaped}\" password \"{password.Replace("\"", "\\\"")}\"";
 
         string? outText = RunCommand("nmcli", args);
         return string.IsNullOrWhiteSpace(outText)
@@ -495,7 +501,7 @@ public sealed class SettingsScreen
         string dir = Path.Combine(_baseDir, "config");
         Directory.CreateDirectory(dir);
         string path = Path.Combine(dir, "games.json");
-        string json = JsonSerializer.Serialize(config, new JsonSerializerOptions {WriteIndented = true});
+        string json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(path, json);
     }
 
@@ -515,7 +521,7 @@ public sealed class SettingsScreen
 
             using Process? process = Process.Start(psi);
             if (process is null) return null;
-            string stdout = process.StandartOutput.ReadToEnd();
+            string stdout = process.StandardOutput.ReadToEnd();
             process.WaitForExit(4000);
             return stdout;
         }
