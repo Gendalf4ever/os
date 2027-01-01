@@ -9,7 +9,6 @@ internal static class Program
 {
     private const int ScreenWidth = 1280;
     private const int ScreenHeight = 720;
-
     private static readonly Dictionary<string, Texture2D> _icons = new();
     private static readonly List<SystemActionItem> _topItems =
     [

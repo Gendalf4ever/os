@@ -162,9 +162,13 @@ public sealed class ThemeManager : IDisposable
     }
 
     private static string? FindSystemCyrillicFont()
-    {
+    {string winFonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
         string[] candidates =
         [
+            Path.Combine(winFonts, "arial.ttf"),
+            Path.Combine(winFonts, "segoeui.ttf"),
+            Path.Combine(winFonts, "tahoma.ttf"),
+            Path.Combine(winFonts, "DejaVuSans.ttf"),
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/TTF/NotoSans-Regular.ttf",
@@ -175,7 +179,8 @@ public sealed class ThemeManager : IDisposable
 
         foreach (string path in candidates)
         {
-            if (File.Exists(path)) return path;
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                return path;
         }
 
         return null;
